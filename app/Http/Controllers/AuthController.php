@@ -39,6 +39,12 @@ class AuthController extends Controller
         
         $usuario = Auth::user();
 
+        // Primer acceso con contraseña temporal: cambiarla antes de continuar.
+        if ($usuario->debeCambiarContrasena
+            && in_array($usuario->rol, ['Estudiante', 'Coordinador', 'Tutor'], true)) {
+            return redirect()->route('contrasena.cambiar');
+        }
+
         // Por ahora solo está habilitado el dashboard del estudiante
         if ($usuario->rol === 'Estudiante') {
             return redirect()->route('estudiante.home');

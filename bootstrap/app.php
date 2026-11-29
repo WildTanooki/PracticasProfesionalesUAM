@@ -12,7 +12,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // Cuentas con contraseña temporal: solo pueden cambiarla.
+        $middleware->appendToGroup('web', [
+            \App\Http\Middleware\ForzarCambioContrasena::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

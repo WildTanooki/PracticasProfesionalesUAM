@@ -4,6 +4,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 //Controladores
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CambioContrasenaController;
 use App\Http\Controllers\FormatoController;
 
 use App\Http\Controllers\Estudiante\DashboardController;
@@ -34,6 +35,15 @@ Route::post('/login', [AuthController::class, 'iniciarSesion'])
 
 // Rutas que requieren una sesión autenticada
 Route::middleware('auth')->group(function () {
+
+    // Cambio obligatorio de la contraseña temporal (primer acceso).
+    Route::get('/cambiar-contrasena', [
+        CambioContrasenaController::class, 'mostrar'
+    ])->name('contrasena.cambiar');
+
+    Route::post('/cambiar-contrasena', [
+        CambioContrasenaController::class, 'actualizar'
+    ])->middleware('throttle:5,1')->name('contrasena.actualizar');
 
     // Dashboard del estudiante
     Route::get('/estudiante/home', function () {
@@ -259,6 +269,12 @@ Route::middleware('auth')->group(function () {
             '/coordinador/aceptacion/{idCartaAprobacion}/crear-pasantia',
             [PasantiaCoordinadorController::class, 'store']
             )->name('coordinador.aceptacion.pasantia.store');
+
+        // Reenviar al tutor nuevo una contraseña temporal por correo.
+        Route::post(
+            '/coordinador/aceptacion/{idCartaAprobacion}/reenviar-credenciales',
+            [PasantiaCoordinadorController::class, 'reenviarCredenciales']
+            )->middleware('throttle:5,1')->name('coordinador.aceptacion.reenviar-credenciales');
 
     // Revisión de documentos de pasantías
     Route::get('/coordinador/documentos', [
