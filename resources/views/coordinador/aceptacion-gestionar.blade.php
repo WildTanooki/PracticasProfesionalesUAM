@@ -554,12 +554,10 @@
                                                    class="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm">
                                         </div>
 
-                                        <div class="sm:col-span-2">
-                                            <label for="contrasenaTutor" class="mb-2 block text-sm font-medium">Contraseña inicial</label>
-                                            <input type="password" id="contrasenaTutor" name="contrasenaTutor"
-                                                   minlength="8" autocomplete="new-password" disabled
-                                                   class="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm">
-                                            <p class="mt-1 text-xs text-slate-500">Debe tener al menos 8 caracteres.</p>
+                                        <div class="sm:col-span-2 rounded-lg border border-sky-200 bg-sky-50 p-4 text-sm text-sky-800">
+                                            <strong>Contraseña:</strong> el sistema generará una contraseña temporal
+                                            aleatoria y la enviará al correo del tutor junto con su credencial.
+                                            El tutor deberá cambiarla en su primer inicio de sesión.
                                         </div>
                                     </div>
                                 </div>
@@ -596,12 +594,40 @@
                             </form>
                         </div>
                     @else
-                        <div class="rounded-lg border border-slate-200 bg-slate-50 p-4">
-                            <p class="text-sm text-slate-600">
-                                La solicitud está en estado <strong>{{ $estado }}</strong>.
-                                No hay acciones disponibles para este estado.
-                            </p>
-                        </div>
+                        @php
+                            $usuarioTutorPasantia = $carta->pasantia?->tutor?->usuario;
+                        @endphp
+
+                        @if ($usuarioTutorPasantia?->debeCambiarContrasena)
+                            <div class="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+                                <p>
+                                    El tutor <strong>{{ trim($usuarioTutorPasantia->nombre . ' ' . ($usuarioTutorPasantia->apellido ?? '')) }}</strong>
+                                    ({{ $usuarioTutorPasantia->correo }}) todavía no ha cambiado su contraseña temporal.
+                                </p>
+                                <p class="mt-1">
+                                    Si no recibió el correo, puedes enviarle una nueva contraseña temporal.
+                                    La anterior dejará de funcionar.
+                                </p>
+
+                                <form method="POST"
+                                      action="{{ route('coordinador.aceptacion.reenviar-credenciales', $carta->idCartaAprobacion) }}"
+                                      class="mt-3">
+                                    @csrf
+                                    <button type="submit"
+                                            onclick="return confirm('¿Generar una nueva contraseña temporal y enviarla al tutor?')"
+                                            class="rounded-lg bg-[#4f959d] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#3b777e]">
+                                        Reenviar credenciales al tutor
+                                    </button>
+                                </form>
+                            </div>
+                        @else
+                            <div class="rounded-lg border border-slate-200 bg-slate-50 p-4">
+                                <p class="text-sm text-slate-600">
+                                    La solicitud está en estado <strong>{{ $estado }}</strong>.
+                                    No hay acciones disponibles para este estado.
+                                </p>
+                            </div>
+                        @endif
                     @endif
                 </div>
             </section>
@@ -651,7 +677,6 @@ document.addEventListener('DOMContentLoaded', function () {
         document.getElementById('apellidoTutorNuevo'),
         document.getElementById('telefonoTutorNuevo'),
         document.getElementById('correoTutorNuevo'),
-        document.getElementById('contrasenaTutor'),
     ];
 
     function actualizarTutor() {

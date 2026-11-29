@@ -9,6 +9,7 @@ use App\Models\Pasantia;
 use App\Models\PracticaProfesional;
 use App\Models\Tutor;
 use App\Models\Usuario;
+use App\Services\CredencialesTutorService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -38,8 +39,11 @@ class PasantiaCoordinadorController extends Controller
     /**
      * Aprobar una carta y crear su pasantía.
      */
-    public function store(Request $request, $idCartaAprobacion)
-    {
+    public function store(
+        Request $request,
+        $idCartaAprobacion,
+        CredencialesTutorService $credenciales
+    ) {
         $coordinacion = $this->obtenerCoordinacion();
 
         $tablaUsuarios = (new Usuario())->getTable();
@@ -128,14 +132,6 @@ class PasantiaCoordinadorController extends Controller
                 Rule::unique($tablaUsuarios, 'correo'),
             ],
 
-            'contrasenaTutor' => [
-                'required_if:tipoTutor,nuevo',
-                'nullable',
-                'string',
-                'min:8',
-                'max:255',
-            ],
-
             '_formulario' => [
                 'required',
                 Rule::in(['crear_pasantia']),
@@ -171,15 +167,21 @@ class PasantiaCoordinadorController extends Controller
             'correoTutor.unique' =>
                 'El correo indicado ya está registrado.',
 
-            'contrasenaTutor.min' =>
-                'La contraseña del tutor debe tener al menos 8 caracteres.',
         ]);
 
-        DB::transaction(function () use (
+        /*
+         * Si se registra un tutor nuevo, la transacción devuelve su
+         * usuario y la contraseña temporal (en texto plano, solo en
+         * memoria) para enviarla por correo una vez confirmados los datos.
+         */
+        $tutorNuevo = DB::transaction(function () use (
             $datos,
             $idCartaAprobacion,
-            $coordinacion
+            $coordinacion,
+            $credenciales
         ) {
+            $tutorNuevo = null;
+
             /*
              * Bloquear la carta para reducir el riesgo de que dos
              * solicitudes concurrentes la aprueben simultáneamente.
@@ -267,16 +269,29 @@ class PasantiaCoordinadorController extends Controller
                     ]);
                 }
             } else {
+                /*
+                 * Contraseña temporal aleatoria y distinta para cada
+                 * cuenta. El coordinador no la conoce: se guarda con
+                 * hash y se envía únicamente al correo del tutor.
+                 */
+                $contrasenaTemporal = $credenciales->generarContrasenaTemporal();
+
                 $usuarioTutor = Usuario::create([
                     'credencial' => $datos['credencialTutor'],
                     'nombre' => $datos['nombreTutor'],
                     'apellido' => $datos['apellidoTutor'],
                     'telefono' => $datos['telefonoTutor'] ?? null,
                     'correo' => $datos['correoTutor'],
-                    'contrasena' => $datos['contrasenaTutor'],
+                    'contrasena' => $contrasenaTemporal,
                     'rol' => 'Tutor',
-                    'estado' => 'Activo',
+                    // Debe cambiar la contraseña en su primer acceso.
+                    'estado' => Usuario::ESTADO_TEMPORAL,
                 ]);
+
+                $tutorNuevo = [
+                    'usuario' => $usuarioTutor,
+                    'contrasena' => $contrasenaTemporal,
+                ];
 
                 $tutor = Tutor::create([
                     'idTutor' => $usuarioTutor->credencial,
@@ -311,13 +326,109 @@ class PasantiaCoordinadorController extends Controller
              */
             $carta->estadoAprobacion = 'Aprobada';
             $carta->save();
+
+            return $tutorNuevo;
         });
 
+        $mensaje = 'La carta fue aprobada y la pasantía se creó correctamente.';
+
+        if (! $tutorNuevo) {
+            return redirect()
+                ->route('coordinador.aceptacion')
+                ->with('success', $mensaje);
+        }
+
+        /*
+         * El correo se envía después de confirmar la transacción: si el
+         * servidor de correo falla, la cuenta y la pasantía ya quedaron
+         * creadas y el coordinador puede reenviar las credenciales.
+         */
+        $enviado = $credenciales->enviarCredenciales(
+            $tutorNuevo['usuario'],
+            $tutorNuevo['contrasena']
+        );
+
+        if ($enviado) {
+            return redirect()
+                ->route('coordinador.aceptacion')
+                ->with(
+                    'success',
+                    $mensaje . ' Se enviaron las credenciales de acceso al correo '
+                        . $tutorNuevo['usuario']->correo . '.'
+                );
+        }
+
         return redirect()
-            ->route('coordinador.aceptacion')
+            ->route('coordinador.aceptacion.gestionar', $idCartaAprobacion)
+            ->with('success', $mensaje)
             ->with(
-                'success',
-                'La carta fue aprobada y la pasantía se creó correctamente.'
+                'error',
+                'La cuenta del tutor se creó, pero no fue posible enviar el correo con sus credenciales. '
+                    . 'Revisa la configuración de correo y usa el botón "Reenviar credenciales al tutor".'
             );
+    }
+
+    /**
+     * Generar una nueva contraseña temporal para el tutor de la pasantía
+     * y volver a enviarla por correo.
+     *
+     * Solo se permite mientras el tutor no haya establecido su propia
+     * contraseña, para no invalidar una cuenta que ya está en uso.
+     */
+    public function reenviarCredenciales(
+        $idCartaAprobacion,
+        CredencialesTutorService $credenciales
+    ) {
+        $coordinacion = $this->obtenerCoordinacion();
+
+        $carta = CartaAprobacion::where(
+            'idCartaAprobacion',
+            $idCartaAprobacion
+        )
+            ->whereHas(
+                'usuario.estudiante.planEstudios',
+                function ($query) use ($coordinacion) {
+                    $query->where(
+                        'idCarrera',
+                        $coordinacion->idCarrera
+                    );
+                }
+            )
+            ->with('pasantia.tutor.usuario')
+            ->firstOrFail();
+
+        $usuarioTutor = $carta->pasantia?->tutor?->usuario;
+
+        $volver = redirect()->route(
+            'coordinador.aceptacion.gestionar',
+            $idCartaAprobacion
+        );
+
+        if (! $usuarioTutor) {
+            return $volver->with(
+                'error',
+                'Esta carta no tiene una pasantía con tutor asignado.'
+            );
+        }
+
+        if (! $usuarioTutor->debeCambiarContrasena) {
+            return $volver->with(
+                'error',
+                'El tutor ya estableció su propia contraseña; no es necesario reenviar credenciales.'
+            );
+        }
+
+        if (! $credenciales->generarYEnviar($usuarioTutor)) {
+            return $volver->with(
+                'error',
+                'No fue posible enviar el correo. Revisa la configuración de correo e inténtalo de nuevo.'
+            );
+        }
+
+        return $volver->with(
+            'success',
+            'Se generó una nueva contraseña temporal y se envió al correo '
+                . $usuarioTutor->correo . '.'
+        );
     }
 }

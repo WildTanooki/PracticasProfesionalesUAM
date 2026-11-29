@@ -69,6 +69,8 @@ class CartaAprobacionCoordinadorController extends Controller
 
         $carta = CartaAprobacion::with([
             'usuario.estudiante.planEstudios.carrera',
+            // Para ofrecer el reenvío de credenciales al tutor nuevo.
+            'pasantia.tutor.usuario',
         ])
             ->where('idCartaAprobacion', $idCartaAprobacion)
             ->whereHas(
