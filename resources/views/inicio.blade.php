@@ -27,7 +27,7 @@
     </header>
 
     <main class="flex-grow">
-        {{-- Presentación + acceso --}}
+        {{-- Presentación del sistema --}}
         <section class="mx-auto grid max-w-6xl grid-cols-1 items-center gap-12 px-6 py-12 md:grid-cols-2 md:py-16">
 
             {{-- Descripción del sistema --}}
@@ -48,43 +48,28 @@
                     de horas y el seguimiento de cada pasantía.
                 </p>
 
+                <div class="mt-8">
+                    @if ($rutaPanel)
+                        <a href="{{ $rutaPanel }}"
+                           class="inline-block rounded-lg bg-[#4f959d] px-6 py-3 font-semibold text-white transition hover:bg-[#3b777e]">
+                            Ir a mi panel
+                        </a>
+                    @else
+                        <a href="{{ route('login') }}"
+                           class="inline-block rounded-lg bg-[#4f959d] px-6 py-3 font-semibold text-white transition hover:bg-[#3b777e]">
+                            Iniciar sesión
+                        </a>
+                    @endif
+                </div>
+            </div>
+
+            {{-- Ilustración --}}
+            <div class="flex justify-center">
                 <img
                     src="{{ asset('images/jobimage.jpg') }}"
                     alt="Ilustración Prácticas UAM"
-                    class="mt-8 hidden w-full max-w-sm h-auto md:block"
+                    class="w-full max-w-md h-auto"
                 >
-            </div>
-
-            {{-- Tarjeta de acceso --}}
-            <div id="acceso" class="w-full max-w-md justify-self-center rounded-2xl border border-gray-200 bg-white p-8 shadow-sm md:justify-self-end">
-                <div class="flex items-center space-x-3 mb-6">
-                    <img
-                        src="{{ asset('images/UAMturquesa.png') }}"
-                        alt="Logotipo de la Universidad Americana (UAM)"
-                        class="h-10 w-auto object-contain"
-                    >
-                    <div class="h-8 w-px bg-gray-300"></div>
-                    <span class="text-xs font-bold tracking-wider text-[#4f959d] uppercase leading-none">
-                        <span class="block text-[11px] font-bold tracking-normal">Acceso</span>
-                        <span class="text-base font-extrabold tracking-tight">Usuarios</span>
-                    </span>
-                </div>
-
-                @if ($rutaPanel)
-                    <p class="text-sm text-gray-600">
-                        Ya iniciaste sesión como
-                        <span class="font-semibold text-gray-900">{{ auth()->user()->nombre }} {{ auth()->user()->apellido }}</span>.
-                    </p>
-                    <a href="{{ $rutaPanel }}"
-                       class="mt-6 block w-full rounded-lg bg-[#4f959d] px-4 py-2.5 text-center font-semibold text-white transition hover:bg-[#3b777e]">
-                        Ir a mi panel
-                    </a>
-                @else
-                    <p class="mb-5 text-sm text-gray-500">
-                        Ingresa con la credencial y contraseña asignadas por la universidad.
-                    </p>
-                    @include('auth.partials.formulario-login')
-                @endif
             </div>
         </section>
 

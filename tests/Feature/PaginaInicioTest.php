@@ -20,15 +20,15 @@ class PaginaInicioTest extends TestCase
         return $usuario;
     }
 
-    public function test_la_pagina_de_inicio_muestra_la_descripcion_y_el_inicio_de_sesion(): void
+    public function test_la_pagina_de_inicio_describe_el_sistema_y_enlaza_al_login(): void
     {
         $this->get(route('inicio'))
             ->assertOk()
             ->assertSee('Sistema de Gestión de')
             ->assertSee('Prácticas Profesionales')
-            ->assertSee('name="credencial"', false)
-            ->assertSee('name="contrasena"', false)
-            ->assertSee('Acceder');
+            ->assertSee('Iniciar sesión')
+            ->assertSee('href="' . route('login') . '"', false)
+            ->assertDontSee('name="contrasena"', false);
     }
 
     public function test_el_boton_volver_del_login_lleva_a_la_pagina_de_inicio(): void
@@ -45,8 +45,7 @@ class PaginaInicioTest extends TestCase
             ->get(route('inicio'))
             ->assertOk()
             ->assertSee('Ir a mi panel')
-            ->assertSee(route('coordinador.home'))
-            ->assertDontSee('name="contrasena"', false);
+            ->assertSee(route('coordinador.home'));
     }
 
     public function test_al_cerrar_sesion_se_regresa_a_la_pagina_de_inicio(): void
