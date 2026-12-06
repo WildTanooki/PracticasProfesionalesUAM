@@ -10,7 +10,7 @@
 
     {{-- Encabezado --}}
     <header class="w-full border-b border-gray-100">
-        <div class="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
+        <div class="mx-auto flex max-w-6xl items-center px-6 py-4">
             <a href="{{ route('inicio') }}" class="flex items-center space-x-3">
                 <img
                     src="{{ asset('images/UAMturquesa.png') }}"
@@ -23,18 +23,6 @@
                     <span class="text-base font-extrabold tracking-tight">Prácticas</span>
                 </span>
             </a>
-
-            @if ($rutaPanel)
-                <a href="{{ $rutaPanel }}"
-                   class="whitespace-nowrap rounded-lg bg-[#4f959d] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#3b777e]">
-                    Ir a mi panel
-                </a>
-            @else
-                <a href="#acceso"
-                   class="whitespace-nowrap rounded-lg border border-[#4f959d] px-4 py-2 text-sm font-semibold text-[#4f959d] transition hover:bg-[#4f959d] hover:text-white">
-                    Iniciar sesión
-                </a>
-            @endif
         </div>
     </header>
 
