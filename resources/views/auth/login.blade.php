@@ -95,7 +95,7 @@
                     <!-- Botones: Volver y Acceder -->
                     <div class="flex items-center space-x-4">
                         <a
-                            href="{{ url('/') }}"
+                            href="{{ route('inicio') }}"
                             class="w-1/2 rounded-lg bg-[#4f959d]/80 px-4 py-2.5 text-center font-semibold text-white transition hover:bg-[#4f959d]"
                         >
                             Volver
