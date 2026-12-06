@@ -25,6 +25,10 @@ use App\Http\Controllers\Coordinador\AlertaRiesgoCoordinadorController;
 
 use App\Http\Controllers\Tutor\PasantiaTutorController;
 
+// Página de inicio pública: descripción del sistema e inicio de sesión
+Route::get('/', [AuthController::class, 'mostrarInicio'])
+    ->name('inicio');
+
 // Mostrar el formulario de inicio de sesión
 Route::get('/login', [AuthController::class, 'mostrarLogin'])
     ->name('login');

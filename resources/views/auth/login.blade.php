@@ -48,66 +48,7 @@
                     </span>
                 </div>
 
-                <!-- Manejo de Errores -->
-                @if ($errors->any())
-                    <div class="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700 border border-red-200">
-                        @foreach ($errors->all() as $error)
-                            <p>{{ $error }}</p>
-                        @endforeach
-                    </div>
-                @endif
-
-                <form action="{{ url('/login') }}" method="POST">
-                    @csrf
-
-                    <!-- Campo Usuario / Credencial -->
-                    <div class="mb-4">
-                        <label for="credencial" class="mb-1 block text-sm font-medium text-gray-700">
-                            Usuario:
-                        </label>
-                        <input
-                            type="text"
-                            id="credencial"
-                            name="credencial"
-                            value="{{ old('credencial') }}"
-                            required
-                            autofocus
-                            autocomplete="username"
-                            class="w-full rounded-lg border border-gray-300 bg-gray-50 px-3 py-2 text-gray-900 focus:border-[#4f959d] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#4f959d]"
-                        >
-                    </div>
-
-                    <!-- Campo Contraseña -->
-                    <div class="mb-6">
-                        <label for="contrasena" class="mb-1 block text-sm font-medium text-gray-700">
-                            Contraseña:
-                        </label>
-                        <input
-                            type="password"
-                            id="contrasena"
-                            name="contrasena"
-                            required
-                            autocomplete="current-password"
-                            class="w-full rounded-lg border border-gray-300 bg-gray-50 px-3 py-2 text-gray-900 focus:border-[#4f959d] focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#4f959d]"
-                        >
-                    </div>
-
-                    <!-- Botones: Volver y Acceder -->
-                    <div class="flex items-center space-x-4">
-                        <a
-                            href="{{ url('/') }}"
-                            class="w-1/2 rounded-lg bg-[#4f959d]/80 px-4 py-2.5 text-center font-semibold text-white transition hover:bg-[#4f959d]"
-                        >
-                            Volver
-                        </a>
-                        <button
-                            type="submit"
-                            class="w-1/2 rounded-lg bg-[#4f959d] px-4 py-2.5 font-semibold text-white transition hover:bg-[#3b777e]"
-                        >
-                            Acceder
-                        </button>
-                    </div>
-                </form>
+                @include('auth.partials.formulario-login', ['autofocus' => true, 'mostrarVolver' => true])
             </div>
 
         </div>

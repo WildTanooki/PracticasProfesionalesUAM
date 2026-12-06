@@ -7,6 +7,26 @@ use Illuminate\Support\Facades\Auth;
 
 class AuthController extends Controller
 {
+    /**
+     * Página de inicio pública: descripción del sistema y acceso.
+     * Si ya hay una sesión activa, ofrece ir directo al panel del rol.
+     */
+    public function mostrarInicio()
+    {
+        $rutaPanel = null;
+
+        if (Auth::check()) {
+            $rutaPanel = match (Auth::user()->rol) {
+                'Estudiante' => route('estudiante.home'),
+                'Coordinador' => route('coordinador.home'),
+                'Tutor' => route('tutor.home'),
+                default => null,
+            };
+        }
+
+        return view('inicio', ['rutaPanel' => $rutaPanel]);
+    }
+
     public function mostrarLogin()
     {
         return view('auth.login');
@@ -77,6 +97,6 @@ class AuthController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('login');
+        return redirect()->route('inicio');
     }
 }
